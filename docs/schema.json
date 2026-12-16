@@ -2113,7 +2113,7 @@
           "media_id": {
             "type": "string",
             "description": "Opaque media id.",
-            "maxLength": 64
+            "maxLength": 150
           },
           "name": {
             "type": "string",
@@ -2441,7 +2441,7 @@
           },
           "cover_media_id": {
             "type": "string",
-            "maxLength": 64
+            "maxLength": 150
           },
           "level": {
             "$ref": "#/components/schemas/CourseLevelEnum"
@@ -2581,7 +2581,7 @@
           },
           "cover_media_id": {
             "type": "string",
-            "maxLength": 64
+            "maxLength": 150
           },
           "level": {
             "$ref": "#/components/schemas/CourseLevelEnum"
@@ -3426,7 +3426,7 @@
           "cover_media_id": {
             "type": "string",
             "nullable": true,
-            "maxLength": 64
+            "maxLength": 150
           },
           "level": {
             "$ref": "#/components/schemas/CourseLevelEnum"
@@ -3514,7 +3514,7 @@
           "cover_media_id": {
             "type": "string",
             "nullable": true,
-            "maxLength": 64
+            "maxLength": 150
           },
           "level": {
             "$ref": "#/components/schemas/CourseLevelEnum"
@@ -4404,7 +4404,7 @@
           },
           "cover_media_id": {
             "type": "string",
-            "maxLength": 64
+            "maxLength": 150
           },
           "level": {
             "$ref": "#/components/schemas/CourseLevelEnum"
@@ -4924,7 +4924,7 @@
           "media_id": {
             "type": "string",
             "description": "Opaque media id.",
-            "maxLength": 64
+            "maxLength": 150
           },
           "caption": {
             "type": "string",

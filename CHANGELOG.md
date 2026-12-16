@@ -4,6 +4,49 @@ All notable changes to stapel-courses are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0 semver: **minor = breaking**, patch = compatible.
 
+## [0.2.0] - 2026-12-16
+
+Course covers and lesson media are claimed, and the columns can hold a real
+ref. **Breaking for deployments** (floors, one column widened, backfill); no
+endpoint, field or error is added or removed.
+
+- **Fix: a cover or lesson video uploaded to the CDN was destroyed 48 h
+  later.** `Course.cover_media_id` and `Lesson.blocks` never registered a
+  claim, so the CDN's unclaimed-upload sweep reaped them. And the id could not
+  be a ref at all: the model column and the API validators capped it at 64
+  characters while a stapel-cdn ref (`<kind>/<64 hex>`) is 70 or more. Both are
+  now `CdnRefField` / `CdnRefListField` (stapel-core 0.105), claimed by
+  construction under the frozen keys `courses/course/<id>` and
+  `courses/lesson/<id>`. A course keeps its cover while it exists (draft,
+  published, archived); a lesson keeps the media of its video and attachment
+  blocks (any block carrying a string `media_id`, host block types included).
+  Replacing or removing media, deleting a lesson, module or course (cascade)
+  releases it.
+- **Ids that are not refs are untouched.** Before 0.2.0 the column stored
+  whatever the host sent, unvalidated (a recordings id, an opaque string, a
+  bare hash). Those rows keep working and claim nothing; the field never
+  guesses a `<kind>/` prefix. No data migration.
+- **Migration `0002_cdn_ref_fields`**: **real DDL, expand-only** -
+  `ALTER TABLE courses_course ALTER COLUMN cover_media_id TYPE varchar(150)`
+  (64 to 150; on PostgreSQL a metadata-only change, no table rewrite, no data
+  change) - and a no-op re-typing of `Lesson.blocks` (`sqlmigrate` prints
+  `-- (no-op)`). Old code keeps working against the wider column.
+- **API**: `maxLength` of `cover_media_id` and of the video / attachment
+  `media_id` is 150 (was 64) in `docs/schema.json` / `schema.v2.json`; this is
+  the only contract change besides core's own `error.403.delegation_scope`
+  entering the error catalog with the new core floor.
+- **Floors**: `stapel-core>=0.105.0,<1.0`; test extra `stapel-cdn>=0.33.0,<1.0`;
+  `cdn_claim_proof = "require"` in the pytest config.
+- **Tests**: `tests/test_cdn_claims.py` proves survival at TTL + 1 h for the
+  cover and for block media through the author API, release on replace, block
+  removal, delete and course cascade, pins both keys, and asserts a bare
+  `QuerySet.update` of a ref is refused; 6 of its 7 tests are red against 0.1.0.
+- **Upgrade (hosts running the CDN)**: pause the CDN sweep, deploy, run
+  `manage.py cdn_claims_sync --json` (re-asserts every claim from the rows),
+  run it again and check `added: 0`, check
+  `manage.py cdn_sweep_unclaimed --dry-run --as-of +49h --json` lists none of
+  your media, restore the sweep. Details in MODULE.md.
+
 ## [0.1.0] - 2026-11-28
 
 - **Contract profile 2:** `docs/schema.v2.json` beside `docs/schema.json`, for

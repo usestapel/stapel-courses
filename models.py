@@ -9,13 +9,15 @@ from __future__ import annotations
 
 from django.db import models
 from stapel_core.access import access
+from stapel_core.django.cdn import CdnClaim, CdnRefField, CdnRefListField
 
 USER_ID_MAX_LENGTH = 64
 SLUG_MAX_LENGTH = 80
 TITLE_MAX_LENGTH = 200
 SUMMARY_MAX_LENGTH = 500
 DESCRIPTION_MAX_LENGTH = 20_000
-MEDIA_ID_MAX_LENGTH = 64
+#: Room for a stapel-cdn ref (``<kind>/<64 hex>``); other media ids stay opaque.
+MEDIA_ID_MAX_LENGTH = 150
 LANGUAGE_MAX_LENGTH = 16
 ACCESS_MAX_LENGTH = 32
 CURRENCY_MAX_LENGTH = 3
@@ -150,8 +152,8 @@ class Course(models.Model):
     )
     #: str(user.pk) of the author; staff may reassign.
     author_id = models.CharField(max_length=USER_ID_MAX_LENGTH, db_index=True)
-    #: Opaque stapel-cdn media id of the cover image.
-    cover_media_id = models.CharField(max_length=MEDIA_ID_MAX_LENGTH, blank=True, default="")
+    #: Media id of the cover image: a stapel-cdn ref (claimed) or any other opaque id.
+    cover_media_id = CdnRefField(max_length=MEDIA_ID_MAX_LENGTH, blank=True, default="")
     #: Audience level.
     level = models.CharField(max_length=16, choices=CourseLevel.choices, default=CourseLevel.ALL)
     #: Content language tag, e.g. en.
@@ -183,6 +185,13 @@ class Course(models.Model):
     #: Last change instant.
     updated_at = models.DateTimeField(auto_now=True)
 
+    # The claim key `courses/course/<id>` is frozen (a test pins it). An
+    # archived or draft course keeps its cover; only a delete releases it.
+    cdn_claim = CdnClaim(
+        service="courses", entity_type="course",
+        proof="tests/test_cdn_claims.py::test_course_cover_survives_sweep",
+    )
+
     class Meta:
         ordering = ("-id",)
 
@@ -210,6 +219,18 @@ class Module(models.Model):
         return self.title
 
 
+def block_media_refs(blocks):
+    """Candidate media ids of a lesson's blocks (video, attachment, host block types).
+
+    Only the ones shaped like a stapel-cdn ref are claimed; a recordings id or
+    any other opaque id is returned and ignored by the field.
+    """
+    return [
+        block["media_id"] for block in (blocks or [])
+        if isinstance(block, dict) and isinstance(block.get("media_id"), str)
+    ]
+
+
 @access.standard
 class Lesson(models.Model):
     #: The module.
@@ -221,7 +242,7 @@ class Lesson(models.Model):
     #: Order within the module.
     position = models.PositiveIntegerField(default=0)
     #: Typed content blocks (blocks.py registry).
-    blocks = models.JSONField(default=list, blank=True)
+    blocks = CdnRefListField(refs_from=block_media_refs, blank=True)
     #: Expected duration.
     duration_seconds = models.PositiveIntegerField(default=0)
     #: Open to everyone regardless of access, drip and sequence.
@@ -238,6 +259,13 @@ class Lesson(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     #: Last change instant.
     updated_at = models.DateTimeField(auto_now=True)
+
+    # Key `courses/lesson/<id>`, frozen. Deleting a lesson (or its module or
+    # course, by cascade) releases its media.
+    cdn_claim = CdnClaim(
+        service="courses", entity_type="lesson",
+        proof="tests/test_cdn_claims.py::test_lesson_block_media_survives_sweep",
+    )
 
     class Meta:
         ordering = ("position", "id")

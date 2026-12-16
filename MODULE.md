@@ -10,6 +10,14 @@
   blocks (`blocks.py`: text, video / attachment by opaque media id, embed by
   https URL). Courses are draft → published → archived (→ published); a
   published course's slug is frozen.
+- **Media claims** (since 0.2.0): `Course.cover_media_id` is a `CdnRefField`,
+  `Lesson.blocks` a `CdnRefListField` whose refs are the `media_id` of its
+  blocks (`models.block_media_refs`). Each row claims its refs by construction
+  under the frozen keys `courses/course/<id>` and `courses/lesson/<id>`; only
+  values shaped `<kind>/<64 hex>` are claimed, any other media id (a
+  recordings id, an opaque string) is stored and ignored. Deleting a lesson,
+  module or course releases the media. Without a CDN module installed the
+  claim is a no-op.
 - **Enrollment** (one row per course and learner) with a table FSM
   (`fsm.py`: pending → active → completed / expired / cancelled, re-grant
   from expired/cancelled), a source (free, purchase, entitlement, staff) and
@@ -117,6 +125,28 @@ creates a small published demo course (`seed.py`).
 membership check), partial credit, timed quizzes, question banks, PDF
 certificates, SCORM/xAPI, live classes (stapel-video).
 
+## Upgrading to 0.2.0 (media claims)
+
+0.1.x never claimed covers or lesson media, so the CDN reaped every upload 48 h
+after it; existing rows hold refs the CDN does not know are in use. Migration
+`0002` widens `courses_course.cover_media_id` from varchar(64) to varchar(150)
+(metadata-only on PostgreSQL, expand-only, no data change) and re-types
+`Lesson.blocks` (no DDL). Backfill on a host that runs the CDN:
+
+1. Pause the CDN sweep (`sweep_unclaimed` task / beat entry).
+2. Deploy 0.2.0 (`stapel-core>=0.105.0`, `stapel-cdn>=0.33.0`) and migrate.
+3. `python manage.py cdn_claims_sync --json` re-asserts every claim from the
+   rows (additive, idempotent).
+4. Run it a second time: it must report `added: 0`.
+5. `python manage.py cdn_sweep_unclaimed --dry-run --as-of +49h --json` must
+   list none of your courses' media.
+6. Restore the sweep.
+
+Rows whose cover or block id is not a ref are left as they are: nothing to
+migrate and nothing to claim (an upload the 0.1.x sweep already reaped cannot
+be recovered by any migration). The claim keys are part of the contract; a test
+pins them.
+
 ## Contract emission
 
 `make contract` emits `docs/{schema,flows,errors,capabilities}.json`,
@@ -132,6 +162,10 @@ drives every declared operation. Emission is pinned to Python 3.12.
   through the attempt presenter after submission.
 - **Never set `Enrollment.status` directly**; go through
   `services.enrollments.move` / `activate` / `staff_transition`.
+- **Never write `cover_media_id` or `blocks` with `QuerySet.update()` /
+  `bulk_update()`**; the claim sees only `save()`, delete and `bulk_create`
+  (use `stapel_core.django.cdn.claims.update`). Core raises
+  `UntrackedCdnRefWrite`.
 - **Never count attempts outside the enrollment-row lock.**
 - **Never read-then-create** an enrollment, progress row or purchase row;
   use the `lock_or_create` helpers (uniqueness decides the race).
