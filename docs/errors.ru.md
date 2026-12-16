@@ -1,6 +1,6 @@
 # Errors — Русский
 
-`72` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.ru.json`.
+`73` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.ru.json`.
 
 | Код | Статус | Параметры | Действие | Текст |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@
 | `error.403.course_authoring_forbidden` | 403 | — | `retry` | Вы не можете редактировать этот курс |
 | `error.403.course_entitlement_required` | 403 | — | `retry` | Ваш тариф не включает этот курс |
 | `error.403.course_purchase_required` | 403 | — | `retry` | Купите курс, чтобы начать обучение |
+| `error.403.delegation_scope` | 403 | — | `bug` | Делегированный доступ не распространяется на этот запрос |
 | `error.403.enrollment_requires_account` | 403 | — | `reauthenticate` | Войдите, чтобы записаться |
 | `error.403.forbidden` | 403 | — | `retry` | У вас нет прав для выполнения этого действия |
 | `error.403.lesson_locked` | 403 | `reason`, `unlocks_at`, `after_lesson_id`, `after_quiz_id` | `retry` | Этот урок пока закрыт ({reason}; откроется {unlocks_at}; после урока {after_lesson_id}; после теста {after_quiz_id}) |

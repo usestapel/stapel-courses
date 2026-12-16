@@ -1,6 +1,6 @@
 # Errors — Español
 
-`72` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.es.json`.
+`73` error keys. Canonical texts live in the code (`register_service_errors`); localized texts in `translations/errors.es.json`.
 
 | Código | Estado | Parámetros | Acción | Texto |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@
 | `error.403.course_authoring_forbidden` | 403 | — | `retry` | No puedes editar este curso |
 | `error.403.course_entitlement_required` | 403 | — | `retry` | Tu plan no incluye este curso |
 | `error.403.course_purchase_required` | 403 | — | `retry` | Compra este curso para empezar a aprender |
+| `error.403.delegation_scope` | 403 | — | `bug` | El acceso delegado no cubre esta solicitud |
 | `error.403.enrollment_requires_account` | 403 | — | `reauthenticate` | Inicia sesión para inscribirte |
 | `error.403.forbidden` | 403 | — | `retry` | No tienes permiso para realizar esta acción |
 | `error.403.lesson_locked` | 403 | `reason`, `unlocks_at`, `after_lesson_id`, `after_quiz_id` | `retry` | Esta lección aún no está abierta ({reason}; se abre el {unlocks_at}; tras la lección {after_lesson_id}; tras el cuestionario {after_quiz_id}) |

@@ -28,8 +28,10 @@ capabilities.json). No client names.
 ## 2. Models (app label `courses`)
 
 Users are id strings (`user_id CharField(64)`, `str(user.pk)`), never FKs —
-a pseudonymised id must fit. Media is an opaque id (`media_id ≤ 64`,
+a pseudonymised id must fit. Media is an opaque id (`media_id ≤ 150`,
 stapel-cdn / stapel-recordings own resolution); courses never fetches media.
+A value shaped like a stapel-cdn ref (`<kind>/<64 hex>`) is claimed from the CDN
+(0.2.0); any other id is stored as given and claims nothing.
 
 - **Course**: `slug` (unique, ≤ 80), `title` ≤ 200, `summary` ≤ 500,
   `description` ≤ 20 000, `status` draft/published/archived, `author_id`,
